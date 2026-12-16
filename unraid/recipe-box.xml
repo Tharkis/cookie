@@ -1,15 +1,15 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>recipe-box</Name>
-  <Repository>ghcr.io/YOUR_GITHUB_USER/recipe-box:latest</Repository>
-  <Registry>https://github.com/YOUR_GITHUB_USER/recipe-box/pkgs/container/recipe-box</Registry>
+  <Repository>ghcr.io/tharkis/recipe-box:latest</Repository>
+  <Registry>https://github.com/Tharkis/cookie/pkgs/container/recipe-box</Registry>
   <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
   <Overview>Family recipe box. Search recipes by name or ingredient, browse by category, and view recipe cards on a phone, tablet or PC.</Overview>
   <Category>HomeAutomation: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
-  <Icon>https://raw.githubusercontent.com/YOUR_GITHUB_USER/recipe-box/main/app/static/icon-512.png</Icon>
+  <Icon>https://raw.githubusercontent.com/Tharkis/cookie/main/app/static/icon-512.png</Icon>
   <ExtraParams/>
   <Config Name="Web UI port" Target="8080" Default="8080" Mode="tcp" Description="Port to open the app on" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/recipe-box" Mode="rw" Description="Recipes database and photos. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/recipe-box</Config>

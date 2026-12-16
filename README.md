@@ -44,18 +44,21 @@ e.g. `/mnt/user/appdata/recipe-box-src`, then in the Unraid terminal:
 cd /mnt/user/appdata/recipe-box-src
 docker build -t recipe-box:latest .
 cp unraid/recipe-box.xml /boot/config/plugins/dockerMan/templates-user/my-recipe-box.xml
-sed -i 's#ghcr.io/YOUR_GITHUB_USER/recipe-box:latest#recipe-box:latest#' /boot/config/plugins/dockerMan/templates-user/my-recipe-box.xml
+sed -i 's#ghcr.io/tharkis/recipe-box:latest#recipe-box:latest#' /boot/config/plugins/dockerMan/templates-user/my-recipe-box.xml
 ```
 
 Go to **Docker → Add Container**, pick **recipe-box** from the Template dropdown, check the
 port and data path (default `/mnt/user/appdata/recipe-box`), and click **Apply**.
 After updating the code later, re-run the `docker build` line and restart the container.
 
-**Option B: pull a published image.** Push this folder to a GitHub repo. The included
-workflow (`.github/workflows/docker.yml`) publishes `ghcr.io/<your-user>/recipe-box:latest`
-on every push to `main` (make the package public in GitHub, or log Unraid in to ghcr.io).
-Replace `YOUR_GITHUB_USER` in `unraid/recipe-box.xml`, copy it into
-`/boot/config/plugins/dockerMan/templates-user/`, and add the container as above.
+**Option B: pull the published image.** The included workflow
+(`.github/workflows/docker.yml`) publishes `ghcr.io/tharkis/recipe-box:latest` on every
+push to `main` of [Tharkis/cookie](https://github.com/Tharkis/cookie). The repo is private,
+so the package starts private too: either make the package public in GitHub
+(Packages → recipe-box → Package settings → Change visibility), or log Unraid in with
+`docker login ghcr.io -u Tharkis` and a personal access token that has `read:packages`.
+Copy `unraid/recipe-box.xml` into `/boot/config/plugins/dockerMan/templates-user/`
+as is, and add the container as above.
 Unraid's "check for updates" will then pick up new versions.
 
 ## Settings

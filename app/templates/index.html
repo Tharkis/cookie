@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="chips" aria-label="Categories">
+  <a class="chip {% if not category and not favorites %}active{% endif %}" href="{{ url_for('index', q=q or None) }}">All</a>
+  <a class="chip {% if favorites %}active{% endif %}" href="{{ url_for('index', favorites=1, q=q or None) }}">★ Favorites</a>
+  {% for c in nav_categories if c.n or category == c.name %}
+    <a class="chip {% if category == c.name %}active{% endif %}" href="{{ url_for('index', category=c.name, q=q or None) }}">{{ c.name }}<span class="count">{{ c.n }}</span></a>
+  {% endfor %}
+  <a class="chip chip-ghost" href="{{ url_for('categories') }}">Edit categories</a>
+</nav>
+
+{% if drafts %}
+<section class="drafts">
+  <h2>Unfinished recipes</h2>
+  <p class="muted">These were saved automatically. Pick up where you left off.</p>
+  <ul>
+    {% for d in drafts %}
+    <li>
+      <a class="draft-link" href="{{ d.link }}">
+        <strong>{{ d.name }}</strong>
+        <span class="muted">{{ 'New recipe' if d.is_new else 'Changes to a recipe' }} · saved <time data-utc="{{ d.updated_at }}">{{ d.updated_at }} UTC</time></span>
+      </a>
+      <form method="post" action="{{ url_for('discard_draft', key=d.key) }}"
+            onsubmit="return confirm('Throw away these unfinished changes to {{ d.name|e }}?');">
+        <button class="btn btn-danger" type="submit">Discard</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if q %}
+<form class="scope" action="{{ url_for('index') }}" method="get">
+  <input type="hidden" name="q" value="{{ q }}">
+  {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+  <span>Search in:</span>
+  {% for val, label in [('all','Everything'),('name','Recipe names'),('ingredients','Ingredients')] %}
+    <label class="radio"><input type="radio" name="in" value="{{ val }}" {% if scope == val %}checked{% endif %} onchange="this.form.submit()"> {{ label }}</label>
+  {% endfor %}
+</form>
+{% endif %}
+
+<h1 class="page-title">
+  {% if q %}Results for “{{ q }}”{% if category %} in {{ category }}{% endif %}
+  {% elif category %}{{ category }}
+  {% elif favorites %}Favorites
+  {% else %}All recipes{% endif %}
+  <small>{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</small>
+</h1>
+
+{% if recipes %}
+<div class="grid">
+  {% for r in recipes %}
+  <a class="card" href="{{ url_for('view_recipe', recipe_id=r.id) }}">
+    {% if r.photo %}
+      <img class="card-photo" src="{{ url_for('photo', name=r.photo) }}" alt="" loading="lazy">
+    {% else %}
+      <div class="card-photo placeholder" aria-hidden="true">{{ r.name[:1] }}</div>
+    {% endif %}
+    <div class="card-body">
+      <h2>{% if r.favorite %}<span class="star">★</span> {% endif %}{{ r.name }}</h2>
+      <div class="card-meta">
+        {% if r.prep_time %}<span>Prep {{ r.prep_time }}</span>{% endif %}
+        {% if r.rise_time %}<span>Rise {{ r.rise_time }}</span>{% endif %}
+        {% if r.cook_time %}<span>Cook {{ r.cook_time }}</span>{% endif %}
+        {% if r.difficulty %}<span class="dots" title="Difficulty {{ r.difficulty }} of 5">{% for i in range(5) %}<i class="{{ 'on' if i < r.difficulty }}"></i>{% endfor %}</span>{% endif %}
+      </div>
+      {% if cats[r.id] %}<div class="tags">{% for c in cats[r.id] %}<span class="tag">{{ c }}</span>{% endfor %}</div>{% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <p>No recipes found{% if q %} for “{{ q }}”{% endif %}.</p>
+  <a class="btn btn-primary" href="{{ url_for('new_recipe', category=category or None) }}">Add a recipe</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Categories · {{ app_title }}{% endblock %}
+{% block content %}
+<div class="toolbar"><a class="btn" href="{{ url_for('index') }}">← All recipes</a></div>
+<h1 class="page-title">Categories</h1>
+<form class="cat-add" method="post">
+  <input type="hidden" name="action" value="add">
+  <input name="name" placeholder="New category name" required>
+  <button class="btn btn-primary" type="submit">Add</button>
+</form>
+<ul class="cat-list">
+  {% for c in nav_categories %}
+  <li>
+    <form method="post" class="cat-rename">
+      <input type="hidden" name="action" value="rename"><input type="hidden" name="id" value="{{ c.id }}">
+      <input name="name" value="{{ c.name }}" aria-label="Category name">
+      <button class="btn" type="submit">Rename</button>
+    </form>
+    <span class="muted">{{ c.n }} recipe{{ '' if c.n == 1 else 's' }}</span>
+    <form method="post" onsubmit="return confirm('Remove the {{ c.name|e }} category? Recipes in it are kept.');">
+      <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ c.id }}">
+      <button class="btn btn-danger" type="submit">Remove</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

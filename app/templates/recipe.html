@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ r.name }} · {{ app_title }}{% endblock %}
+{% block content %}
+<div class="toolbar no-print">
+  <a class="btn" href="{{ url_for('index') }}">← All recipes</a>
+  <div class="toolbar-right">
+    <label class="btn cook-toggle" title="Keeps the screen awake and lets you tap off ingredients and steps">
+      <input type="checkbox" id="cook-mode"> Cooking mode
+    </label>
+    <form method="post" action="{{ url_for('toggle_favorite', recipe_id=r.id) }}">
+      <button class="btn" type="submit">{{ '★ Favorite' if r.favorite else '☆ Favorite' }}</button>
+    </form>
+    <button class="btn print-btn" type="button" onclick="window.print()">Print</button>
+    <a class="btn btn-primary" href="{{ url_for('edit_recipe', recipe_id=r.id) }}">Edit</a>
+  </div>
+</div>
+
+{% if has_draft %}
+<div class="draft-banner no-print">
+  <p>This recipe has unfinished changes that haven't been saved yet.</p>
+  <div class="draft-banner-actions">
+    <a class="btn btn-primary" href="{{ url_for('edit_recipe', recipe_id=r.id, resume=1) }}">Continue editing</a>
+    <form method="post" action="{{ url_for('discard_draft', key='recipe-' ~ r.id) }}"
+          onsubmit="return confirm('Throw away the unfinished changes?');">
+      <button class="btn" type="submit">Discard them</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+<article class="recipe-card" id="recipe">
+  <div class="rc-main">
+    <div class="rc-label">Recipe name</div>
+    <h1 class="rc-name">{{ r.name }}</h1>
+    <div class="rc-quick">
+      {% if r.serves %}<span>Serves <b>{{ r.serves }}</b></span>{% endif %}
+      {% if r.prep_time %}<span>Prep <b>{{ r.prep_time }}</b></span>{% endif %}
+      {% if r.rise_time %}<span>Rise <b>{{ r.rise_time }}</b></span>{% endif %}
+      {% if r.cook_time %}<span>Cook <b>{{ r.cook_time }}</b></span>{% endif %}
+      {% if r.cook_temp %}<span>Temp <b>{{ r.cook_temp }}</b></span>{% endif %}
+      {% if r.difficulty %}<span class="dots" title="Difficulty {{ r.difficulty }} of 5">{% for i in range(5) %}<i class="{{ 'on' if i < r.difficulty }}"></i>{% endfor %}</span>{% endif %}
+    </div>
+    {% if categories %}<div class="tags">{% for c in categories %}<a class="tag" href="{{ url_for('index', category=c) }}">{{ c }}</a>{% endfor %}</div>{% endif %}
+
+    {% if r.photo %}<img class="rc-photo" src="{{ url_for('photo', name=r.photo) }}" alt="{{ r.name }}">{% endif %}
+
+    <details class="ing-section" open>
+      <summary class="rc-label">Ingredients <span class="ing-hint" aria-hidden="true"></span></summary>
+      {% set ing = r.ingredients|lines %}
+      {% if ing %}
+      <ul class="ingredients tickable">
+        {% for line in ing %}
+          {% if is_heading(line) %}<li class="subhead">{{ line[:-1] }}</li>
+          {% else %}<li>{{ line }}</li>{% endif %}
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">No ingredients yet.</p>{% endif %}
+    </details>
+
+    <section>
+      <div class="rc-label">Directions</div>
+      {% set dirs = r.directions|lines %}
+      {% if dirs %}
+      <ol class="directions tickable">
+        {% for line in dirs %}{% if starred(line) %}<li class="starred">{{ unstar(line) }}</li>{% else %}<li>{{ line }}</li>{% endif %}{% endfor %}
+      </ol>
+      {% else %}<p class="muted">No directions yet.</p>{% endif %}
+    </section>
+  </div>
+
+  <aside class="rc-side">
+    <div class="rc-field">
+      <div class="rc-label">Difficulty</div>
+      <div class="dots big" title="{{ r.difficulty }} of 5">{% for i in range(5) %}<i class="{{ 'on' if i < r.difficulty }}"></i>{% endfor %}</div>
+    </div>
+    {% set side = [
+      ('Serves', r.serves, 'people'),
+      ('Time to prep', r.prep_time, 'clock'),
+      ('Rising time', r.rise_time, 'rise'),
+      ('Cook time', r.cook_time, 'clock'),
+      ('Cooking temp', r.cook_temp, 'temp'),
+      ('Recipe from', r.source, 'person'),
+    ] %}
+    {% for label, value, icon in side %}
+    <div class="rc-field">
+      <div class="rc-label">{{ label }}</div>
+      <div class="rc-value">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+          {% if icon == 'people' %}<circle cx="12" cy="8" r="3.2"/><circle cx="5.5" cy="9.5" r="2.4"/><circle cx="18.5" cy="9.5" r="2.4"/><path d="M6 19c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><path d="M1 18c0-2.6 2-4.6 4.5-4.6 1 0 1.8.3 2.5.8C6.5 15.3 5.6 16.6 5.4 18z"/><path d="M23 18c0-2.6-2-4.6-4.5-4.6-1 0-1.8.3-2.5.8 1.5 1.1 2.4 2.4 2.6 3.8z"/>
+          {% elif icon == 'clock' %}<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          {% elif icon == 'rise' %}<path d="M4 20h16v-3a8 6 0 00-16 0z"/><path d="M12 3v7m-3-3l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          {% elif icon == 'temp' %}<path d="M10 4a2 2 0 014 0v9.5a4 4 0 11-4 0z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2"/>
+          {% else %}<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/>{% endif %}
+        </svg>
+        <span>{{ value or '—' }}</span>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="rc-field">
+      <div class="rc-label">Notes</div>
+      {% if r.notes %}<div class="rc-notes">{% for line in r.notes|lines %}<p>{{ line }}</p>{% endfor %}</div>
+      {% else %}<p class="muted">—</p>{% endif %}
+    </div>
+  </aside>
+</article>
+
+<form class="danger-zone no-print" method="post" action="{{ url_for('delete_recipe', recipe_id=r.id) }}"
+      onsubmit="return confirm('Delete {{ r.name|e }}? This cannot be undone.');">
+  <button class="btn btn-danger" type="submit">Delete recipe</button>
+</form>
+{% endblock %}

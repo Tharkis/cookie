@@ -1,0 +1,14 @@
+services:
+  recipe-box:
+    build: .
+    # Or, once the image is published: image: ghcr.io/<your-github-user>/recipe-box:latest
+    container_name: recipe-box
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      - APP_TITLE=Recipe Box
+      - PUID=1000   # owner of ./data on the host
+      - PGID=1000
+    restart: unless-stopped

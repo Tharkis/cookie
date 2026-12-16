@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ 'New recipe' if is_new else 'Edit ' ~ r.name }} · {{ app_title }}<script id="server-draft" type="application/json">{{ (draft or {})|tojson }}</script>
+<script src="{{ url_for('static', filename='autosave.js') }}"></script>
+{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ 'New recipe' if is_new else 'Edit recipe' }}</h1>
+<div class="draft-banner" id="draft-banner" hidden>
+  <p id="draft-banner-text"></p>
+  <div class="draft-banner-actions">
+    <button class="btn btn-primary" type="button" id="draft-restore">Restore my changes</button>
+    <button class="btn" type="button" id="draft-discard">Discard them</button>
+  </div>
+</div>
+<form class="edit-form" method="post" enctype="multipart/form-data" data-autosave
+      data-draft-key="{{ draft_key }}" data-draft-url="{{ url_for('save_draft', key=draft_key) }}"
+      data-discard-url="{{ url_for('discard_draft', key=draft_key) }}" data-resume="{{ '1' if resume else '' }}">
+  <input type="hidden" name="draft_key" value="{{ draft_key }}">
+  <div class="edit-main">
+    <label class="field">
+      <span>Recipe name</span>
+      <input name="name" value="{{ r.name or '' }}" required autofocus>
+    </label>
+
+    <fieldset class="field">
+      <legend>Categories</legend>
+      <div class="check-chips">
+        {% for c in nav_categories %}
+          <label class="check-chip"><input type="checkbox" name="categories" value="{{ c.name }}" {% if c.name in categories %}checked{% endif %}><span>{{ c.name }}</span></label>
+        {% endfor %}
+        {% for c in categories if c not in nav_categories|map(attribute='name')|list %}
+          <label class="check-chip"><input type="checkbox" name="categories" value="{{ c }}" checked><span>{{ c }}</span></label>
+        {% endfor %}
+      </div>
+      <input name="new_categories" placeholder="Add new categories, separated by commas (e.g. Holiday, Instant Pot)">
+    </fieldset>
+
+    <label class="field">
+      <span>Ingredients <small>One per line. End a line with a colon (like <em>Topping:</em>) to make a sub-heading.</small></span>
+      <textarea name="ingredients" rows="10">{{ r.ingredients or '' }}</textarea>
+    </label>
+
+    <label class="field">
+      <span>Directions <small>One step per line. Steps are numbered for you. Wrap a step in stars (like <em>*Preheat 350 oven*</em>) to highlight it.</small></span>
+      <textarea name="directions" rows="12">{{ r.directions or '' }}</textarea>
+    </label>
+  </div>
+
+  <div class="edit-side">
+    <fieldset class="field">
+      <legend>Difficulty</legend>
+      <div class="difficulty-picker">
+        {% for i in range(0, 6) %}
+          <label title="{{ 'Not set' if i == 0 else i ~ ' of 5' }}"><input type="radio" name="difficulty" value="{{ i }}" {% if (r.difficulty or 0) == i %}checked{% endif %}><span>{{ '–' if i == 0 else i }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label class="field"><span>Serves</span><input name="serves" value="{{ r.serves or '' }}" placeholder="e.g. 4"></label>
+    <label class="field"><span>Time to prep</span><input name="prep_time" value="{{ r.prep_time or '' }}" placeholder="e.g. 20 min"></label>
+    <label class="field"><span>Rising time</span><input name="rise_time" value="{{ r.rise_time or '' }}" placeholder="e.g. 1 hr + 30 min"></label>
+    <label class="field"><span>Cook time</span><input name="cook_time" value="{{ r.cook_time or '' }}" placeholder="e.g. 1 hr"></label>
+    <label class="field"><span>Cooking temp</span><input name="cook_temp" value="{{ r.cook_temp or '' }}" placeholder="e.g. 350°F"></label>
+    <label class="field"><span>Recipe from</span><input name="source" value="{{ r.source or '' }}" placeholder="e.g. Grandma"></label>
+    <label class="field"><span>Notes</span><textarea name="notes" rows="5">{{ r.notes or '' }}</textarea></label>
+    <label class="field">
+      <span>Photo</span>
+      {% if r.photo %}<img class="edit-photo" src="{{ url_for('photo', name=r.photo) }}" alt="">
+        <label class="inline"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>{% endif %}
+      <input type="file" name="photo" accept="image/*">
+    </label>
+  </div>
+
+  <div class="edit-actions">
+    <span class="autosave-status" id="autosave-status" aria-live="polite"></span>
+    <a class="btn" data-cancel href="{{ url_for('index') if is_new else url_for('view_recipe', recipe_id=r.id) }}">Cancel</a>
+    <button class="btn btn-primary" type="submit">Save recipe</button>
+  </div>
+</form>
+<script id="server-draft" type="application/json">{{ (draft or {})|tojson }}</script>
+<script src="{{ url_for('static', filename='autosave.js') }}"></script>
+{% endblock %}

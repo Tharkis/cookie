@@ -1,0 +1,8 @@
+# Keep LF line endings in every checkout, regardless of the machine's
+# core.autocrlf setting. CRLF in entrypoint.sh breaks the container
+# ("exec /entrypoint.sh: no such file or directory").
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary

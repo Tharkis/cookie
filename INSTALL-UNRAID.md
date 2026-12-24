@@ -35,7 +35,7 @@ Still in the terminal:
 
 ```sh
 cp unraid/recipe-box.xml /boot/config/plugins/dockerMan/templates-user/my-recipe-box.xml
-sed -i 's#ghcr.io/YOUR_GITHUB_USER/recipe-box:latest#recipe-box:latest#' /boot/config/plugins/dockerMan/templates-user/my-recipe-box.xml
+sed -i 's#ghcr.io/tharkis/recipe-box:latest#recipe-box:latest#' /boot/config/plugins/dockerMan/templates-user/my-recipe-box.xml
 ```
 
 ## 4. Add the container

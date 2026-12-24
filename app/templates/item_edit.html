@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_pantry.html" as p with context %}
+{% block title %}{{ item.name }} · {{ app_title }}{% endblock %}
+{% block content %}
+<div class="sheet-page">
+  <div class="sheet-hd"><h2>{{ item.name }}{{ p.out(item.count) }}</h2><a class="x" data-close href="{{ request.args.get('next') or url_for('pantry.stock') }}" aria-label="Close">×</a></div>
+  <form class="fields live" method="post" action="{{ url_for('pantry.item_edit', item_id=item.id) }}" id="item-form">
+    <input type="hidden" name="next" value="{{ request.args.get('next') or url_for('pantry.stock') }}">
+    <div class="two">
+      <label>Name<input name="name" value="{{ item.name }}" required maxlength="80"></label>
+      <label>Type<select name="type_id">{{ p.type_opts(types, item.type_id) }}</select></label>
+    </div>
+    <label class="short">On hand<input name="count" type="number" min="0" value="{{ item.count }}" inputmode="numeric"></label>
+    <fieldset class="store-pick">
+      <legend>Where to buy it <span class="muted">· ★ is the usual store</span></legend>
+      {% for s in stores %}
+      <div class="st-row">
+        <label class="grow st-check"><input type="checkbox" name="stores" value="{{ s.id }}" {{ 'checked' if s.id in item.stores }}> {{ p.store_tag(s, big=True) }} {{ s.name }}</label>
+        <label class="star"><input type="radio" name="pref" value="{{ s.id }}" {{ 'checked' if s.id == item.pref_store_id }}><span>★ Usual</span></label>
+      </div>
+      {% else %}
+      <p class="muted">No stores yet. <a href="{{ url_for('pantry.stores_page') }}">Add your stores</a> first.</p>
+      {% endfor %}
+    </fieldset>
+    {% if used_in %}<p class="muted used-in">Used in: {% for m in used_in %}<a href="{{ url_for('pantry.meals', open=m.id) }}#meal-{{ m.id }}">{{ m.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </form>
+  <div class="sheet-actions">
+    <form class="live" method="post" action="{{ url_for('pantry.item_delete', item_id=item.id) }}" data-confirm="Delete “{{ item.name }}” from stock, meals and lists?"><button class="btn ghost btn-danger">Delete item</button></form>
+    <span class="spacer"></span>
+    {% if item.id in on_list %}<span class="muted on-list">✓ On {{ active.name }}</span>
+    {% else %}<form class="live" method="post" action="{{ url_for('pantry.cart') }}"><input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="next" value="{{ request.args.get('next') or url_for('pantry.stock') }}"><button class="btn">{{ p.cart_icon(16) }} Add to list</button></form>{% endif %}
+    <button class="btn btn-primary" form="item-form">Save</button>
+  </div>
+</div>
+{% endblock %}

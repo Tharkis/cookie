@@ -12,6 +12,18 @@ prep time, cook time, cooking temp, where the recipe came from, and notes on the
   (to the server, plus a copy on the device). Unfinished recipes show at the top of the home
   page so she can pick up where she left off. Photos are only kept once she presses Save.
 - Favorites, a photo per recipe, and a print button that prints just the recipe card.
+- **Meals on hand:** a list of ready meals with how many you have. Tap − / + to change the count.
+  Open a meal to link it to recipes (tap one to read it, with a button back to the meal) and to
+  list its ingredients with their own counts.
+- **Shopping:** several shopping lists at once, each with a **Done shopping** button that archives
+  it (unticked items can move to another list). Lists group by store or by type, with
+  out-of-stock items first, and anything out of stock that isn't on the list is one tap away.
+  Ticking an item off adds it to your stock.
+- **Stock:** every item you buy (food, pet food, soap, batteries…) with a type, a count, the
+  stores that sell it and the usual one. Out-of-stock items come first. The cart button next to
+  any ingredient, in a meal, on a recipe or in Stock, adds it to the shopping list.
+- **Stores & types:** add your stores with a short icon label and a color (or show full names),
+  and set the order the groups appear in.
 - Everything is stored in one folder (`/data`): a SQLite database and a `photos` folder.
 
 On first start it adds three example recipes from the notebook (Bread Bowls,

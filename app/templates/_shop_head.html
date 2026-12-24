@@ -1,0 +1,8 @@
+{# Title, Lists / Stock switch and the Stores button, shared by both shopping pages. #}
+<h1 class="page-title title-bar">Shopping<span class="spacer"></span><a class="btn sm" href="{{ url_for('pantry.stores_page') }}">Stores &amp; types</a></h1>
+<div class="bar">
+  <div class="seg" role="tablist">
+    <a href="{{ url_for('pantry.shopping') }}" class="{{ 'on' if request.endpoint == 'pantry.shopping' }}">Lists</a>
+    <a href="{{ url_for('pantry.stock') }}" class="{{ 'on' if request.endpoint == 'pantry.stock' }}">Stock{% if n_out %} <span class="warn">· {{ n_out }} out</span>{% endif %}</a>
+  </div>
+</div>

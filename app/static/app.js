@@ -26,7 +26,8 @@
   });
 
   document.querySelectorAll(".tickable li:not(.subhead)").forEach(li => {
-    li.addEventListener("click", () => {
+    li.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, form")) return;   // the add-to-list button
       if (document.body.classList.contains("cooking")) li.classList.toggle("done");
     });
   });

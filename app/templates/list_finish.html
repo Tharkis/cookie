@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Done with {{ lst.name }}? · {{ app_title }}{% endblock %}
+{% block content %}
+<div class="sheet-page finish">
+  <div class="sheet-hd"><h2>Done with {{ lst.name }}?</h2><a class="x" href="{{ url_for('pantry.shopping') }}" aria-label="Back to the list">×</a></div>
+  <p>{{ left|length }} item{{ 's' if left|length != 1 }} didn't get ticked off:
+    <b>{% for e in left %}{{ e.name }}{% if e.qty > 1 %} ×{{ e.qty }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}</b></p>
+  <form class="fields live" method="post" action="{{ url_for('pantry.list_archive', list_id=lst.id) }}">
+    <label>Move them to<select name="move_to">
+      {% for l in others %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
+      <option value="new">A new list</option>
+    </select></label>
+    <div class="sheet-actions">
+      <a class="btn ghost" href="{{ url_for('pantry.shopping') }}">Keep shopping</a>
+      <span class="spacer"></span>
+      <button class="btn" name="skip" value="1">Archive without them</button>
+      <button class="btn btn-primary">Move them and archive</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

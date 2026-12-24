@@ -9,6 +9,8 @@ from pathlib import Path
 from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, url_for)
 
+import shopping
+
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
 PHOTO_DIR = DATA_DIR / "photos"
 DB_PATH = DATA_DIR / "recipes.db"
@@ -17,6 +19,7 @@ ALLOWED_PHOTO_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic"}
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 app.secret_key = os.environ.get("SECRET_KEY") or "recipe-box-local"
+app.config["DB_PATH"] = DB_PATH
 APP_TITLE = os.environ.get("APP_TITLE", "Recipe Box")
 
 SCHEMA = """
@@ -130,7 +133,7 @@ OLD_SEED_DIRECTIONS_PREFIX = {
     "3 Loaf Sandwich Bread": "Allow warm milk, yeast and a pinch of sugar to bloom 5-10 minutes.",
 }
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 # ---------------------------------------------------------------- database
@@ -156,6 +159,7 @@ def init_db():
     db = sqlite3.connect(DB_PATH)
     db.execute("PRAGMA journal_mode = WAL")
     db.executescript(SCHEMA)
+    shopping.init_schema(db)
     migrate(db)
     first_run = db.execute("SELECT COUNT(*) FROM categories").fetchone()[0] == 0 and \
         db.execute("SELECT COUNT(*) FROM recipes").fetchone()[0] == 0
@@ -181,6 +185,8 @@ def migrate(db):
                 "notes = ? WHERE name = ? AND directions LIKE ? || '%'",
                 (r["directions"], r["ingredients"], r["prep_time"], r["rise_time"], r["notes"],
                  r["name"], OLD_SEED_DIRECTIONS_PREFIX[r["name"]]))
+    if version < 2:
+        shopping.seed(db)   # meals, stock and shopping lists
     db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -339,7 +345,9 @@ def index():
 def view_recipe(recipe_id):
     recipe = get_recipe(recipe_id)
     return render_template("recipe.html", r=recipe, categories=recipe_categories(recipe_id),
-                           has_draft=get_draft(f"recipe-{recipe_id}") is not None)
+                           has_draft=get_draft(f"recipe-{recipe_id}") is not None,
+                           back_meal=shopping.meal_by_id(request.args.get("meal", type=int)),
+                           used_in=shopping.recipe_meals(recipe_id))
 
 
 def form_to_data(form):
@@ -519,6 +527,7 @@ def not_found(_e):
     return render_template("404.html"), 404
 
 
+app.register_blueprint(shopping.bp)
 init_db()
 
 if __name__ == "__main__":

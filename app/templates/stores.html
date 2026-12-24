@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "_pantry.html" as p with context %}
+{% block title %}Stores & types · {{ app_title }}{% endblock %}
+{% block content %}
+<div class="toolbar"><a class="btn" href="{{ url_for('pantry.shopping') }}">← Shopping</a></div>
+<h1 class="page-title">Stores &amp; types</h1>
+
+<section class="panel">
+  <div class="panel-hd"><h2>Stores</h2><span class="spacer"></span>
+    <span class="seg-lbl">Show as</span>
+    <form class="seg live" method="post" action="{{ url_for('pantry.store_display') }}">{{ p.back_to() }}
+      <button name="value" value="icons" class="{{ 'on' if store_display != 'names' }}">Icons</button>
+      <button name="value" value="names" class="{{ 'on' if store_display == 'names' }}">Names</button>
+    </form>
+  </div>
+  <p class="hint">The order here is the order of the store groups on your list. The icon text is the short label on each tag.</p>
+  <div class="rows">
+    {% for s in stores %}
+    <div class="store-row">
+      {{ p.store_tag(s, big=True) }}
+      <details class="grow">
+        <summary><b>{{ s.name }}</b> <span class="muted">· {{ counts.get(s.id, 0) }} item{{ 's' if counts.get(s.id, 0) != 1 }}</span> <span class="edit-link">Edit</span></summary>
+        <form class="store-form live" method="post" action="{{ url_for('pantry.store_update', store_id=s.id) }}">
+          <label>Name<input name="name" value="{{ s.name }}" required maxlength="40"></label>
+          <label>Icon text<input name="abbr" value="{{ s.abbr }}" maxlength="3" class="abbr"></label>
+          <fieldset class="swatches"><legend>Color</legend>{% for c in colors %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if c == s.color }}><span style="--c:{{ c }}"></span></label>{% endfor %}</fieldset>
+          <button class="btn btn-primary sm">Save</button>
+        </form>
+      </details>
+      <form class="live" method="post" action="{{ url_for('pantry.store_move', store_id=s.id) }}"><button class="x" name="dir" value="up" aria-label="Move {{ s.name }} up" {{ 'disabled' if loop.first }}>↑</button></form>
+      <form class="live" method="post" action="{{ url_for('pantry.store_move', store_id=s.id) }}"><button class="x" name="dir" value="down" aria-label="Move {{ s.name }} down" {{ 'disabled' if loop.last }}>↓</button></form>
+      <form class="live" method="post" action="{{ url_for('pantry.store_delete', store_id=s.id) }}" data-confirm="Remove {{ s.name }}? Items keep their other stores."><button class="x" aria-label="Remove {{ s.name }}">×</button></form>
+    </div>
+    {% else %}
+    <p class="empty-note pad">No stores yet. Add the places you shop below.</p>
+    {% endfor %}
+  </div>
+  <form class="store-form add live" method="post" action="{{ url_for('pantry.store_add') }}" data-refocus="store-add">
+    <label>New store<input name="name" placeholder="e.g. Costco" required maxlength="40" autocomplete="off"></label>
+    <label>Icon text<input name="abbr" placeholder="Co" maxlength="3" class="abbr"></label>
+    <fieldset class="swatches"><legend>Color</legend>{% for c in colors %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if c == next_color }}><span style="--c:{{ c }}"></span></label>{% endfor %}</fieldset>
+    <button class="btn btn-primary">Add store</button>
+  </form>
+</section>
+
+<section class="panel" id="types">
+  <div class="panel-hd"><h2>Item types</h2></div>
+  <p class="hint">Types group your stock and your list (Produce, Pet, Household…). The order here is the order on the page.</p>
+  <div class="rows">
+    {% for t in types %}
+    <div class="store-row">
+      <form class="inl grow live" method="post" action="{{ url_for('pantry.type_rename', type_id=t.id) }}">
+        <input name="name" value="{{ t.name }}" required maxlength="40" aria-label="Type name">
+        <span class="muted nowrap">{{ tcounts.get(t.id, 0) }} item{{ 's' if tcounts.get(t.id, 0) != 1 }}</span>
+        <button class="btn sm">Rename</button>
+      </form>
+      <form class="live" method="post" action="{{ url_for('pantry.type_move', type_id=t.id) }}"><button class="x" name="dir" value="up" aria-label="Move {{ t.name }} up" {{ 'disabled' if loop.first }}>↑</button></form>
+      <form class="live" method="post" action="{{ url_for('pantry.type_move', type_id=t.id) }}"><button class="x" name="dir" value="down" aria-label="Move {{ t.name }} down" {{ 'disabled' if loop.last }}>↓</button></form>
+      <form class="live" method="post" action="{{ url_for('pantry.type_delete', type_id=t.id) }}" data-confirm="Remove the type {{ t.name }}? Its items move to Other."><button class="x" aria-label="Remove {{ t.name }}">×</button></form>
+    </div>
+    {% endfor %}
+  </div>
+  <form class="inl live add-type" method="post" action="{{ url_for('pantry.type_add') }}" data-refocus="type-add">
+    <input name="name" placeholder="Add a type, e.g. Baby" required maxlength="40" autocomplete="off" aria-label="New type">
+    <button class="btn btn-primary">Add type</button>
+  </form>
+</section>
+{% endblock %}

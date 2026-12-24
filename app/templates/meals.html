@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% import "_pantry.html" as p with context %}
+{% block title %}Meals · {{ app_title }}{% endblock %}
+{% block content %}
+<h1 class="page-title">Meals on hand <small>{{ total }} ready · {{ meals|length }} meal{{ 's' if meals|length != 1 }}</small></h1>
+
+<form class="qa live" method="post" action="{{ url_for('pantry.meal_add') }}" data-refocus="meal-add">
+  <input name="name" placeholder="Meal name, e.g. Lasagna" required autocomplete="off" maxlength="80" aria-label="Meal name">
+  <label class="qty">On hand <input name="count" class="num" type="number" min="0" value="1" inputmode="numeric"></label>
+  <button class="btn btn-primary">Add meal</button>
+</form>
+{{ p.names_list('item-names', item_names) }}
+
+{% if meals %}
+<div class="rows mt">
+  {% for m in meals %}
+  {% set is_open = m.id == open_id %}
+  {% set its = items_by_meal[m.id] %}
+  {% set rs = recipes_by_meal[m.id] %}
+  {% set outs = its|selectattr('count', 'le', 0)|list %}
+  <div class="row {{ 'zero' if m.count <= 0 }} {{ 'open' if is_open }} {{ 'new' if m.id == new_id }}" id="meal-{{ m.id }}">
+    <div class="row-main">
+      <a class="row-name" data-live href="{{ url_for('pantry.meals') if is_open else url_for('pantry.meals', open=m.id) ~ '#meal-' ~ m.id }}" aria-expanded="{{ 'true' if is_open else 'false' }}">
+        <span class="chev" aria-hidden="true">›</span>
+        <span class="row-text"><span class="row-title">{{ m.name }}{{ p.out(m.count) }}</span>
+          <span class="sub">{% set parts = [] %}{% if rs %}{% set _ = parts.append(rs|length ~ ' recipe' ~ ('s' if rs|length != 1 else '')) %}{% endif %}{% if its %}{% set _ = parts.append(its|length ~ ' ingredient' ~ ('s' if its|length != 1 else '')) %}{% endif %}{{ parts|join(' · ') or 'No recipes or ingredients yet' }}{% if outs %} · <span class="warn">{{ outs|length }} out</span>{% endif %}</span></span>
+      </a>
+      {{ p.stepper(url_for('pantry.meal_count', meal_id=m.id), m.count, 'stock', label=m.name) }}
+    </div>
+
+    {% if is_open %}
+    <div class="detail">
+      <section class="sec">
+        <h4>Recipes</h4>
+        {% if rs %}
+        <div class="rchips">
+          {% for r in rs %}
+          <span class="rchip"><a class="go" href="{{ url_for('view_recipe', recipe_id=r.id, meal=m.id) }}">{{ r.name }}</a>
+            <form class="live" method="post" action="{{ url_for('pantry.meal_recipe_remove', meal_id=m.id, recipe_id=r.id) }}">{{ p.back_to() }}<button class="x" title="Unlink" aria-label="Unlink {{ r.name }}">×</button></form></span>
+          {% endfor %}
+        </div>
+        {% else %}<p class="empty-note">No recipes linked yet.</p>{% endif %}
+        {% set linked = rs|map(attribute='id')|list %}
+        {% set avail = all_recipes|rejectattr('id', 'in', linked)|list %}
+        {% if avail %}
+        <form class="inl live" method="post" action="{{ url_for('pantry.meal_recipe_add', meal_id=m.id) }}">{{ p.back_to() }}
+          <select name="recipe_id" aria-label="Recipe">{% for r in avail %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+          <button class="btn">Link recipe</button>
+        </form>
+        {% endif %}
+      </section>
+
+      <section class="sec">
+        {% set missing = outs|rejectattr('id', 'in', on_list)|list %}
+        <h4>Ingredients on hand<span class="spacer"></span>
+          {% if missing %}<form class="live" method="post" action="{{ url_for('pantry.meal_add_missing', meal_id=m.id) }}">{{ p.back_to() }}<button class="btn sm">{{ p.cart_icon(15) }} Add {{ missing|length }} out to list</button></form>{% endif %}
+        </h4>
+        {% if its %}
+        <ul class="ings">
+          {% for i in its %}
+          <li class="ing {{ 'zero' if i.count <= 0 }}">
+            <a class="ing-name" href="{{ url_for('pantry.item_edit', item_id=i.id, next=request.full_path) }}">{{ i.name }}{{ p.out(i.count) }}</a>
+            {{ p.stepper(url_for('pantry.item_count', item_id=i.id), i.count, 'sm stock', label=i.name) }}
+            {{ p.cart_btn(i, sm=True) }}
+            <form class="live" method="post" action="{{ url_for('pantry.meal_item_remove', meal_id=m.id, item_id=i.id) }}">{{ p.back_to() }}<button class="x" title="Remove from this meal" aria-label="Remove {{ i.name }} from this meal">×</button></form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="empty-note">No ingredients yet.</p>{% endif %}
+        <form class="inl live" method="post" action="{{ url_for('pantry.meal_item_add', meal_id=m.id) }}" data-refocus="meal-ing-{{ m.id }}">{{ p.back_to() }}
+          <input name="name" list="item-names" placeholder="Add an ingredient" required autocomplete="off" maxlength="80" aria-label="Ingredient">
+          <button class="btn">Add</button>
+        </form>
+      </section>
+
+      <div class="detail-foot">
+        <details class="rename"><summary class="btn ghost sm">Rename</summary>
+          <form class="inl live" method="post" action="{{ url_for('pantry.meal_rename', meal_id=m.id) }}">{{ p.back_to() }}<input name="name" value="{{ m.name }}" required maxlength="80" aria-label="Meal name"><button class="btn sm">Save</button></form>
+        </details>
+        <span class="spacer"></span>
+        <form class="live" method="post" action="{{ url_for('pantry.meal_delete', meal_id=m.id) }}" data-confirm="Delete “{{ m.name }}”? Its recipes and stock stay put.">{{ p.back_to(url_for('pantry.meals')) }}<button class="btn ghost btn-danger sm">Delete meal</button></form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><p>No meals yet. Add one above: just a name and how many you have.</p></div>
+{% endif %}
+{% endblock %}

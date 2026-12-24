@@ -2,7 +2,8 @@
 {% block title %}{{ r.name }} · {{ app_title }}{% endblock %}
 {% block content %}
 <div class="toolbar no-print">
-  <a class="btn" href="{{ url_for('index') }}">← All recipes</a>
+  {% if back_meal %}<a class="btn back-btn" href="{{ url_for('pantry.meals', open=back_meal.id) }}#meal-{{ back_meal.id }}">← Back to {{ back_meal.name }}</a>
+  {% else %}<a class="btn" href="{{ url_for('index') }}">← All recipes</a>{% endif %}
   <div class="toolbar-right">
     <label class="btn cook-toggle" title="Keeps the screen awake and lets you tap off ingredients and steps">
       <input type="checkbox" id="cook-mode"> Cooking mode
@@ -39,6 +40,7 @@
       {% if r.cook_temp %}<span>Temp <b>{{ r.cook_temp }}</b></span>{% endif %}
       {% if r.difficulty %}<span class="dots" title="Difficulty {{ r.difficulty }} of 5">{% for i in range(5) %}<i class="{{ 'on' if i < r.difficulty }}"></i>{% endfor %}</span>{% endif %}
     </div>
+    {% if used_in %}<div class="used-in no-print"><span class="muted">Used in:</span>{% for m in used_in %}<a class="chip" href="{{ url_for('pantry.meals', open=m.id) }}#meal-{{ m.id }}">{{ m.name }}</a>{% endfor %}</div>{% endif %}
     {% if categories %}<div class="tags">{% for c in categories %}<a class="tag" href="{{ url_for('index', category=c) }}">{{ c }}</a>{% endfor %}</div>{% endif %}
 
     {% if r.photo %}<img class="rc-photo" src="{{ url_for('photo', name=r.photo) }}" alt="{{ r.name }}">{% endif %}
@@ -50,7 +52,7 @@
       <ul class="ingredients tickable">
         {% for line in ing %}
           {% if is_heading(line) %}<li class="subhead">{{ line[:-1] }}</li>
-          {% else %}<li>{{ line }}</li>{% endif %}
+          {% else %}<li><span>{{ line }}</span><a class="cart sm no-print" data-modal href="{{ url_for('pantry.cart_new', name=guess_item(line), src=line, next=request.full_path) }}" title="Add to shopping list" aria-label="Add {{ line }} to the shopping list"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.6l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2L21 7.5H6"/></svg></a></li>{% endif %}
         {% endfor %}
       </ul>
       {% else %}<p class="muted">No ingredients yet.</p>{% endif %}

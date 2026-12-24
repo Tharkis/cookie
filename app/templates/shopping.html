@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% import "_pantry.html" as p with context %}
+{% block title %}Shopping · {{ app_title }}{% endblock %}
+{% block content %}
+{% include "_shop_head.html" %}
+
+<div class="chips wrap">
+  {% for l in lists %}
+  <a class="chip {{ 'active' if lst and l.id == lst.id }}" data-live href="{{ url_for('pantry.shopping', list=l.id) }}">{{ l.name }}<span class="count">{{ l.left_n }}</span></a>
+  {% endfor %}
+  {% if new_list_open or not lists %}
+  <form class="inl" method="post" action="{{ url_for('pantry.list_add') }}">
+    <input name="name" value="{{ default_list_name }}" required maxlength="80" aria-label="List name">
+    <button class="btn btn-primary">Create list</button>
+    {% if lists %}<a class="btn ghost" data-live href="{{ url_for('pantry.shopping') }}">Cancel</a>{% endif %}
+  </form>
+  {% else %}
+  <a class="chip chip-ghost" data-live href="{{ url_for('pantry.shopping', new=1) }}">+ New list</a>
+  {% endif %}
+  {% if n_done %}<a class="linkbtn" data-live href="{{ url_for('pantry.shopping') if show_done else url_for('pantry.shopping', done=1) }}">{{ 'Hide done lists' if show_done else 'Done lists' }} ({{ n_done }})</a>{% endif %}
+</div>
+
+{% if show_done %}
+<div class="rows archive">
+  {% for l in done %}
+  <div class="arch"><b>{{ l.name }}</b><span class="muted">Done {{ l.done_at|shortdate }} · {{ l.total }} item{{ 's' if l.total != 1 }}</span><span class="spacer"></span>
+    <form class="live" method="post" action="{{ url_for('pantry.list_reopen', list_id=l.id) }}"><button class="btn sm">Reopen</button></form>
+    <form class="live" method="post" action="{{ url_for('pantry.list_delete', list_id=l.id) }}" data-confirm="Delete “{{ l.name }}” for good?">{{ p.back_to() }}<button class="x" aria-label="Delete {{ l.name }}">×</button></form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if lst %}
+  {% if oos %}
+  <section class="oos">
+    <h3>Out of stock, not on this list<span class="spacer"></span>
+      <form class="live" method="post" action="{{ url_for('pantry.list_add_out', list_id=lst.id) }}">{{ p.back_to() }}<button class="btn sm">Add all {{ oos|length }}</button></form></h3>
+    <div class="oos-items">
+      {% for i in oos %}
+      <form class="live" method="post" action="{{ url_for('pantry.cart') }}">{{ p.back_to() }}<input type="hidden" name="item_id" value="{{ i.id }}"><input type="hidden" name="list" value="{{ lst.id }}">
+        <button class="oos-chip"><b aria-hidden="true">+</b>{{ i.name }}{{ p.store_tag(stores_by_id.get(i.pref_store_id)) }}</button></form>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="list-hd">
+    <h2>{{ lst.name }}</h2>
+    <span class="muted">{{ got_n }} of {{ total }} in the cart</span>
+    <details class="rename"><summary class="btn ghost sm">Rename</summary>
+      <form class="inl live" method="post" action="{{ url_for('pantry.list_rename', list_id=lst.id) }}">{{ p.back_to() }}<input name="name" value="{{ lst.name }}" required maxlength="80" aria-label="List name"><button class="btn sm">Save</button></form>
+    </details>
+    <span class="spacer"></span>
+    <span class="seg-lbl">Group by</span>
+    <div class="seg">
+      <a data-live class="{{ 'on' if by == 'store' }}" href="{{ url_for('pantry.shopping', group='store') }}">Store</a>
+      <a data-live class="{{ 'on' if by == 'type' }}" href="{{ url_for('pantry.shopping', group='type') }}">Type</a>
+    </div>
+  </div>
+
+  <form class="qa live" method="post" action="{{ url_for('pantry.list_item_add', list_id=lst.id) }}" data-refocus="list-add">
+    <input name="name" list="item-names" placeholder="Add an item: milk, batteries, dog food…" required autocomplete="off" maxlength="80" aria-label="Item">
+    <input name="qty" class="num" type="number" min="1" value="1" inputmode="numeric" aria-label="How many">
+    <button class="btn btn-primary">Add</button>
+  </form>
+  {{ p.names_list('item-names', item_names) }}
+
+  {% if not total %}<div class="empty">This list is empty. Add items above, or tap the cart button on any ingredient.</div>{% endif %}
+
+  {% for grp in groups %}
+  <section class="grp">
+    <h3 class="grp-hd">{{ p.group_label(grp, grp.left) }}</h3>
+    <div class="rows">
+      {% for e in grp.rows %}{% set i = e.item %}
+      <div class="lrow {{ 'got' if e.got }} {{ 'zero' if i.count <= 0 }} {{ 'new' if i.id == new_id }}">
+        <form class="live" method="post" action="{{ url_for('pantry.entry_got', entry_id=e.id) }}">{{ p.back_to() }}
+          <button class="chk {{ 'on' if e.got }}" aria-pressed="{{ 'true' if e.got else 'false' }}" aria-label="{{ 'Got' if e.got else 'Tick off' }} {{ i.name }}">✓</button></form>
+        <div class="lr-main">
+          <a class="lr-name" data-modal href="{{ url_for('pantry.item_edit', item_id=i.id, next=request.full_path) }}">{{ i.name }}</a>{% if not e.got %}{{ p.out(i.count) }}{% endif %}
+          <div class="sub">
+            {% if by == 'store' %}<span class="tag">{{ i.type_name }}</span>{% endif %}
+            {% for sid in i.stores %}{% set s = stores_by_id[sid] %}
+            <form class="live" method="post" action="{{ url_for('pantry.entry_store', entry_id=e.id) }}">{{ p.back_to() }}<input type="hidden" name="store_id" value="{{ sid }}">
+              <button class="st{{ ' off' if sid != e.buy_at }}{{ ' nm' if store_display == 'names' }}" style="--c:{{ s.color }}" title="{{ 'Buying at' if sid == e.buy_at else 'Buy at' }} {{ s.name }}">{{ s.name if store_display == 'names' else s.abbr }}</button></form>
+            {% endfor %}
+            <span class="onhand">{{ i.count }} on hand</span>
+          </div>
+        </div>
+        {% if e.got %}<span class="qty-got">×{{ e.qty }}</span>{% else %}{{ p.stepper(url_for('pantry.entry_qty', entry_id=e.id), e.qty, 'sm', min=1, label=i.name) }}{% endif %}
+        <form class="live" method="post" action="{{ url_for('pantry.entry_delete', entry_id=e.id) }}">{{ p.back_to() }}<button class="x" title="Remove from list" aria-label="Remove {{ i.name }} from the list">×</button></form>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  <div class="list-foot">
+    <span class="muted">Ticking an item off adds it to your stock.</span>
+    <form class="live" method="post" action="{{ url_for('pantry.list_done', list_id=lst.id) }}"><button class="btn btn-primary">✓ Done shopping</button></form>
+  </div>
+{% elif lists|length == 0 and not new_list_open %}
+<div class="empty"><p>No shopping lists right now. Start one above, or tap the cart button on any ingredient.</p></div>
+{% endif %}
+{% endblock %}

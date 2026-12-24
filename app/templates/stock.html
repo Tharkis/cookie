@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_pantry.html" as p with context %}
+{% block title %}Stock · {{ app_title }}{% endblock %}
+{% macro row(i, show_type, show_store) %}
+<div class="lrow srow {{ 'zero' if i.count <= 0 }} {{ 'new' if i.id == new_id }}">
+  <a class="lr-main" data-modal href="{{ url_for('pantry.item_edit', item_id=i.id, next=request.full_path) }}">
+    <span class="lr-name">{{ i.name }}{{ p.out(i.count) }}</span>
+    <span class="sub">{% if show_type %}<span class="tag">{{ i.type_name }}</span>{% endif %}{% if show_store %}{% if i.pref_store_id %}{{ p.store_tag(stores_by_id[i.pref_store_id]) }}{% else %}<span>No store</span>{% endif %}{% endif %}</span>
+  </a>
+  {{ p.stepper(url_for('pantry.item_count', item_id=i.id), i.count, 'sm stock', label=i.name) }}
+  {{ p.cart_btn(i, sm=True) }}
+</div>
+{% endmacro %}
+{% block content %}
+{% include "_shop_head.html" %}
+
+<div class="bar">
+  <span class="seg-lbl">Group by</span>
+  <div class="seg">
+    <a data-live class="{{ 'on' if by == 'type' }}" href="{{ url_for('pantry.stock', group='type') }}">Type</a>
+    <a data-live class="{{ 'on' if by == 'store' }}" href="{{ url_for('pantry.stock', group='store') }}">Store</a>
+  </div>
+</div>
+
+<form class="qa live" method="post" action="{{ url_for('pantry.item_add') }}" data-refocus="stock-add">
+  <input name="name" placeholder="New item: soap, batteries, flour…" required autocomplete="off" maxlength="80" aria-label="Item name">
+  <select name="type_id" aria-label="Type">{{ p.type_opts(types, (types|selectattr('name', 'equalto', 'Pantry')|map(attribute='id')|first)) }}</select>
+  <select name="store_id" aria-label="Usual store">{{ p.store_opts(stores, None) }}</select>
+  <label class="qty">On hand <input name="count" class="num" type="number" min="0" value="1" inputmode="numeric"></label>
+  <button class="btn btn-primary">Add item</button>
+</form>
+{% if not stores %}<p class="hint">Tip: add the stores you shop at under <a href="{{ url_for('pantry.stores_page') }}">Stores &amp; types</a>, then give each item a usual store.</p>{% endif %}
+
+{% if not n_items %}
+<div class="empty"><p>Nothing in stock yet. Add items above: groceries, pet food, soap, batteries, anything you buy.</p></div>
+{% endif %}
+
+{% if outs %}
+<section class="grp">
+  <h3 class="grp-hd danger">Out of stock · {{ outs|length }}<span class="spacer"></span>
+    <form class="live" method="post" action="{{ url_for('pantry.list_add_out', list_id=active.id if active else 0) }}">{{ p.back_to() }}<button class="btn sm">Add all to list</button></form></h3>
+  <div class="rows">{% for i in outs %}{{ row(i, True, True) }}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% for grp in groups %}
+<section class="grp">
+  <h3 class="grp-hd">{{ p.group_label(grp, grp.rows|length) }}</h3>
+  <div class="rows">{% for i in grp.rows %}{{ row(i, by == 'store', by == 'type') }}{% endfor %}</div>
+</section>
+{% endfor %}
+{% endblock %}

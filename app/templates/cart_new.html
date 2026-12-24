@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_pantry.html" as p with context %}
+{% block title %}Add to shopping list · {{ app_title }}{% endblock %}
+{% block content %}
+<div class="sheet-page">
+  <div class="sheet-hd"><h2>Add to shopping list</h2><a class="x" data-close href="{{ next }}" aria-label="Close">×</a></div>
+  <form class="fields live" method="post" action="{{ url_for('pantry.cart') }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if src %}<p class="muted from">From the recipe: “{{ src }}”</p>{% endif %}
+    <label>Item<input name="name" value="{{ name }}" list="cart-names" required autocomplete="off" maxlength="80"></label>
+    {{ p.names_list('cart-names', item_names) }}
+    {% if item %}
+    <p class="muted from">{{ item.type_name }} · {{ item.count }} on hand{% if item.pref_store_id %} · usually {{ (stores|selectattr('id', 'equalto', item.pref_store_id)|first).name }}{% endif %}</p>
+    {% else %}
+    <p class="muted from">This is a new item. Pick its type and store so it lands in the right group.</p>
+    {% endif %}
+    <div class="two">
+      <label>Type<select name="type_id">{{ p.type_opts(types, item.type_id if item else default_type) }}</select></label>
+      <label>Store<select name="store_id">{{ p.store_opts(stores, item.pref_store_id if item else None) }}</select></label>
+    </div>
+    <div class="two">
+      <label>List<select name="list">
+        {% for l in lists %}<option value="{{ l.id }}" {{ 'selected' if (list_id and l.id == list_id) or (not list_id and active and l.id == active.id) }}>{{ l.name }}</option>{% endfor %}
+        <option value="new" {{ 'selected' if not lists }}>New list</option>
+      </select></label>
+      <label>How many<input name="qty" type="number" min="1" value="1" inputmode="numeric"></label>
+    </div>
+    <div class="sheet-actions"><a class="btn" data-close href="{{ next }}">Cancel</a><button class="btn btn-primary">Add to list</button></div>
+  </form>
+</div>
+{% endblock %}

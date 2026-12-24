@@ -1,0 +1,31 @@
+{# Shared bits for the Meals and Shopping pages. Import with: {% import "_pantry.html" as p with context %} #}
+
+{% macro back_to(url=None) %}<input type="hidden" name="next" value="{{ url or request.full_path }}">{% endmacro %}
+
+{% macro out(n) %}{% if n <= 0 %}<span class="out">Out</span>{% endif %}{% endmacro %}
+
+{% macro stepper(action, n, cls='', min=0, label='') %}
+<div class="step {{ cls }}" data-min="{{ min }}">
+  <form class="live" method="post" action="{{ action }}" data-step="-1">{{ back_to() }}<input type="hidden" name="delta" value="-1"><button aria-label="One less {{ label }}" {% if n <= min %}disabled{% endif %}>−</button></form>
+  <span class="n">{{ n }}</span>
+  <form class="live" method="post" action="{{ action }}" data-step="1">{{ back_to() }}<input type="hidden" name="delta" value="1"><button aria-label="One more {{ label }}">+</button></form>
+</div>
+{% endmacro %}
+
+{% macro cart_icon(size=20) %}<svg viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.6l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2L21 7.5H6"/></svg>{% endmacro %}
+
+{% macro cart_btn(item, sm=False) %}{% set on = item.id in on_list %}
+<form class="live cart-form" method="post" action="{{ url_for('pantry.cart') }}">{{ back_to() }}
+  <input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="mode" value="once">
+  <button class="cart {{ 'on' if on }} {{ 'sm' if sm }}" title="{{ ('On ' ~ active.name) if on else 'Add to shopping list' }}" aria-label="{{ (item.name ~ ' is on the shopping list') if on else ('Add ' ~ item.name ~ ' to the shopping list') }}">{{ cart_icon(17 if sm else 20) }}</button>
+</form>{% endmacro %}
+
+{% macro store_tag(s, on=True, big=False) %}{% if s %}<span class="st{{ ' off' if not on }}{{ ' nm' if store_display == 'names' }}{{ ' lg' if big }}" style="--c:{{ s.color }}" title="{{ s.name }}">{{ s.name if store_display == 'names' else s.abbr }}</span>{% endif %}{% endmacro %}
+
+{% macro group_label(grp, n) %}{% if grp.store %}{{ store_tag(grp.store, big=True) }}{% if store_display != 'names' %} {{ grp.store.name }}{% endif %}{% else %}{{ grp.label }}{% endif %} <span class="muted">{{ n }}</span>{% endmacro %}
+
+{% macro type_opts(types, sel) %}<option value="">Other</option>{% for t in types %}<option value="{{ t.id }}" {{ 'selected' if t.id == sel }}>{{ t.name }}</option>{% endfor %}{% endmacro %}
+
+{% macro store_opts(stores, sel) %}<option value="">No store</option>{% for s in stores %}<option value="{{ s.id }}" {{ 'selected' if s.id == sel }}>{{ s.name }}</option>{% endfor %}{% endmacro %}
+
+{% macro names_list(id, names) %}<datalist id="{{ id }}">{% for n in names %}<option value="{{ n }}">{% endfor %}</datalist>{% endmacro %}
